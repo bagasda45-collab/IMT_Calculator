@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator IMT & Edukasi Kesehatan</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Tailwind Config & Dark Mode Init -->
+    <script>
+        // Mencegah Flash warna putih jika preference adalah dark mode
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        tailwind.config = {
+            darkMode: 'class', // Enable class-based dark mode
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    animation: { 'slide-in': 'slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards' },
+                    keyframes: { slideIn: { '0%': { opacity: '0', transform: 'translateY(15px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen relative overflow-x-hidden flex flex-col font-sans transition-colors duration-300">
+
+    <!-- Navigation Bar -->
+    <nav class="w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-2">
+                    <i class="ph ph-heartbeat text-3xl text-emerald-500"></i>
+                    <span class="font-bold text-xl text-slate-900 dark:text-white tracking-tight">BodyMetrics</span>
+                </div>
+                <!-- Menu -->
+                <div class="flex items-center gap-1 sm:gap-4">
+                    <button id="navKalkulator" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400">
+                        Kalkulator
+                    </button>
+                    <button id="navEdukasi" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        Edukasi
+                    </button>
+                    <div class="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
+                    <button id="themeToggle" class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none" title="Toggle Mode">
+                        <i class="ph ph-moon text-xl" id="themeIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        
+        <!-- ================= KALKULATOR VIEW ================= -->
+        <div id="viewKalkulator" class="space-y-8 animate-slide-in block">
+            <!-- Grid Kalkulator & Result -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 z-10">
+                
+                <!-- Form Section -->
+                <div class="lg:col-span-7 elegant-card rounded-[2rem] p-8 sm:p-10 relative">
+                    <div class="flex items-center gap-5 mb-10">
+                        <div class="p-4 bg-slate-100 dark:bg-slate-800/50 rounded-2xl text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                            <i class="ph ph-scales text-3xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Kalkulator IMT</h1>
+                            <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm font-medium">Analisis metrik tubuh Anda secara presisi.</p>
+                        </div>
+                    </div>
+
+                    <form id="bmiForm" class="space-y-6">
+                        <div class="space-y-2">
+                            <label for="nama" class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Nama Lengkap</label>
+                            <input type="text" id="nama" class="w-full px-5 py-4 rounded-2xl elegant-input placeholder-slate-400 dark:placeholder-slate-500" placeholder="Masukkan nama Anda">
+                            <p class="text-xs text-red-500 dark:text-red-400 ml-2 hidden" id="err-nama">Nama wajib diisi.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label for="gender" class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Jenis Kelamin</label>
+                                <select id="gender" class="w-full px-5 py-4 rounded-2xl elegant-input cursor-pointer">
+                                    <option value="" disabled selected hidden>Pilih Gender</option>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                                <p class="text-xs text-red-500 dark:text-red-400 ml-2 hidden" id="err-gender">Pilih jenis kelamin.</p>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label for="umur" class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Usia</label>
+                                <div class="relative">
+                                    <input type="number" id="umur" class="w-full px-5 py-4 rounded-2xl elegant-input pr-16" placeholder="0">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium pointer-events-none">Tahun</span>
+                                </div>
+                                <p class="text-xs text-red-500 dark:text-red-400 ml-2 hidden" id="err-umur">Usia tidak valid.</p>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label for="berat" class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Berat Badan</label>
+                                <div class="relative">
+                                    <input type="number" id="berat" step="0.1" class="w-full px-5 py-4 rounded-2xl elegant-input pr-16" placeholder="0.0">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium pointer-events-none">kg</span>
+                                </div>
+                                <p class="text-xs text-red-500 dark:text-red-400 ml-2 hidden" id="err-berat">Berat wajib > 0.</p>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label for="tinggi" class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Tinggi Badan</label>
+                                <div class="relative">
+                                    <input type="number" id="tinggi" step="0.1" class="w-full px-5 py-4 rounded-2xl elegant-input pr-16" placeholder="0.0">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium pointer-events-none">cm</span>
+                                </div>
+                                <p class="text-xs text-red-500 dark:text-red-400 ml-2 hidden" id="err-tinggi">Tinggi wajib > 0.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-4 pt-6">
+                            <button type="button" id="btnHitung" class="flex-1 flex items-center justify-center gap-2 py-4 px-6 rounded-2xl font-bold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white focus:ring-4 focus:ring-slate-900/20 dark:focus:ring-slate-100/20 transition-all duration-300">
+                                Hitung IMT
+                            </button>
+                            <button type="button" id="btnReset" class="sm:w-1/3 flex items-center justify-center gap-2 py-4 px-6 rounded-2xl font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all duration-300">
+                                Reset
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Result Section -->
+                <div class="lg:col-span-5 h-full min-h-[500px]">
+                    <!-- Empty State -->
+                    <div id="emptyState" class="h-full elegant-card rounded-[2rem] p-8 flex flex-col items-center justify-center text-center">
+                        <div class="w-20 h-20 mb-6 rounded-full bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center border border-slate-100 dark:border-slate-700">
+                            <i class="ph ph-clipboard-text text-4xl text-slate-300 dark:text-slate-600"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-200 mb-2">Belum Ada Hasil</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm max-w-[200px] leading-relaxed">Isi form di samping untuk melihat metrik tubuh Anda.</p>
+                    </div>
+
+                    <!-- Actual Result Content -->
+                    <div id="resultContent" class="hidden h-full elegant-card rounded-[2rem] overflow-hidden flex-col shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] dark:shadow-none">
+                        <div id="resultBanner" class="p-8 pb-10 text-center relative transition-all duration-500 rounded-t-[2rem]">
+                            <div class="relative z-10">
+                                <p class="text-xs font-bold tracking-widest uppercase mb-3 text-slate-500/80 dark:text-slate-400/80" id="resNamaLengkap">-</p>
+                                <div class="flex items-center justify-center">
+                                    <span class="text-7xl font-black tracking-tighter drop-shadow-sm" id="resImt">0.00</span>
+                                </div>
+                                <div class="mt-4" id="resKategoriBadge">
+                                    -
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="px-8 -mt-5 relative z-20">
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none">
+                                <div class="flex justify-between text-[9px] text-slate-400 font-bold mb-3 px-1 uppercase tracking-widest">
+                                    <span>Kurus</span><span>Normal</span><span>Lebih</span><span>Obesitas</span>
+                                </div>
+                                <div class="relative h-2.5 w-full rounded-full bmi-scale overflow-hidden">
+                                    <div id="bmiIndicator" class="absolute top-0 h-full w-2 scale-indicator transition-all duration-1000 ease-out left-0 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-8 pt-6 flex-1 flex flex-col justify-between">
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 text-center">
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">Tinggi Badan</p>
+                                    <p class="text-lg font-bold text-slate-800 dark:text-white" id="resTinggi">- cm</p>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 text-center">
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">Berat Badan</p>
+                                    <p class="text-lg font-bold text-slate-800 dark:text-white" id="resBerat">- kg</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 mb-6 flex-1">
+                                <h3 class="text-sm font-bold text-slate-800 dark:text-white mb-2 flex items-center gap-2">
+                                    <i class="ph ph-info text-slate-400"></i> Rekomendasi
+                                </h3>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium" id="resSaran">-</p>
+                            </div>
+
+                            <button type="button" id="btnExport" class="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl font-bold text-slate-900 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-transparent dark:border-slate-700 transition-all duration-300 mt-auto">
+                                <i class="ph ph-file-xls text-xl"></i> Unduh Laporan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Section -->
+            <div class="w-full z-10 elegant-card rounded-[2rem] p-6 sm:p-8 overflow-hidden relative">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Riwayat Kalkulasi</h2>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Data riwayat Anda tersimpan aman secara lokal di peramban.</p>
+                    </div>
+                    
+                    <div class="flex gap-3 w-full sm:w-auto">
+                        <button type="button" id="btnExportHistory" class="flex-1 sm:flex-none flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">
+                            <i class="ph ph-download-simple text-lg"></i> Ekspor
+                        </button>
+                        <button type="button" id="btnClearHistory" class="flex-1 sm:flex-none flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-all">
+                            <i class="ph ph-trash text-lg"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto pb-4">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-widest">
+                                <th class="py-4 px-2 font-semibold">Waktu</th>
+                                <th class="py-4 px-2 font-semibold">Nama Lengkap</th>
+                                <th class="py-4 px-2 font-semibold text-center">BB (kg)</th>
+                                <th class="py-4 px-2 font-semibold text-center">TB (cm)</th>
+                                <th class="py-4 px-2 font-semibold text-center">IMT</th>
+                                <th class="py-4 px-2 font-semibold text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm text-slate-700 dark:text-slate-300 font-medium">
+                            <!-- History rows via JS -->
+                        </tbody>
+                    </table>
+                    
+                    <div id="historyEmpty" class="py-12 text-center hidden">
+                        <i class="ph ph-ghost text-5xl text-slate-300 dark:text-slate-600 mb-3 drop-shadow-sm"></i>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Belum ada riwayat tercatat.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ================= EDUKASI VIEW ================= -->
+        <div id="viewEdukasi" class="hidden space-y-8 animate-slide-in">
+            <!-- Hero Edukasi -->
+            <div class="elegant-card rounded-[2rem] overflow-hidden">
+                <div class="bg-gradient-to-r from-emerald-500 to-teal-500 p-8 sm:p-12 text-white">
+                    <h2 class="text-3xl sm:text-4xl font-bold mb-4">Kenapa Memantau IMT Itu Penting?</h2>
+                    <p class="text-emerald-50 text-lg max-w-3xl leading-relaxed">Indeks Massa Tubuh (IMT) adalah metrik krusial yang diakui oleh WHO untuk mendeteksi dini risiko masalah kesehatan terkait berat badan.</p>
+                </div>
+                <div class="p-8 sm:p-12 grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                            <i class="ph ph-warning-circle text-amber-500"></i> Risiko Berat Badan Berlebih
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+                            Memiliki IMT di atas batas Normal secara signifikan meningkatkan risiko penyakit kronis, seperti:
+                        </p>
+                        <ul class="space-y-3 text-slate-700 dark:text-slate-300">
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-emerald-500 mt-1"></i> Penyakit Kardiovaskular (Jantung & Stroke)</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-emerald-500 mt-1"></i> Diabetes Mellitus Tipe 2</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-emerald-500 mt-1"></i> Hipertensi (Tekanan Darah Tinggi)</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-emerald-500 mt-1"></i> Osteoartritis (Masalah pada Sendi Tulang)</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                            <i class="ph ph-info text-blue-500"></i> Risiko Berat Badan Kurang
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+                            Bukan hanya obesitas, IMT di bawah 18.5 juga membawa berbagai komplikasi medis:
+                        </p>
+                        <ul class="space-y-3 text-slate-700 dark:text-slate-300">
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-blue-500 mt-1"></i> Sistem Kekebalan Tubuh yang Lemah</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-blue-500 mt-1"></i> Kekurangan Gizi & Rentan Anemia</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-blue-500 mt-1"></i> Risiko Osteoporosis (Tulang Rapuh)</li>
+                            <li class="flex items-start gap-2"><i class="ph ph-check-circle text-blue-500 mt-1"></i> Masalah Kesuburan pada Pria/Wanita</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tips Section -->
+            <div class="elegant-card rounded-[2rem] p-8 sm:p-12">
+                <h3 class="text-2xl font-bold text-slate-900 dark:text-white mb-8 text-center">Tips Menjaga Tubuh Tetap Ideal</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                    <div class="text-center">
+                        <div class="w-16 h-16 mx-auto bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4 border border-emerald-100 dark:border-emerald-800">
+                            <i class="ph ph-apple-logo text-3xl"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Nutrisi Seimbang</h4>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Penuhi piring Anda dengan makronutrisi lengkap: protein, serat, sayur-sayuran, dan kurangi gula olahan.</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-16 h-16 mx-auto bg-blue-50 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 mb-4 border border-blue-100 dark:border-blue-800">
+                            <i class="ph ph-sneaker text-3xl"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Aktif Bergerak</h4>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Targetkan minimal 150 menit per minggu untuk aktivitas fisik seperti jalan kaki, renang, atau bersepeda.</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-16 h-16 mx-auto bg-purple-50 dark:bg-purple-900/30 rounded-full flex items-center justify-center text-purple-600 dark:text-purple-400 mb-4 border border-purple-100 dark:border-purple-800">
+                            <i class="ph ph-moon-stars text-3xl"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Istirahat Cukup</h4>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Tidur 7-8 jam per malam sangat krusial untuk menjaga metabolisme tubuh dan menstabilkan hormon lapar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Custom Script -->
+    <script src="js/script.js"></script>
+</body>
+</html>
